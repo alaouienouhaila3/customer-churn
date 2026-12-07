@@ -1,4 +1,3 @@
-@'
 # Prédiction de Désabonnement Client (Churn) & Facteurs Explicatifs
 
 Projet académique (Master Data Science & Systèmes d'Information) — Architecture microservices avec Scoring ML natif en Java (**DJL / ONNX**), IA Générative (**Spring AI**, **LangChain4j**, **Ollama**), recherche vectorielle (**PostgreSQL + pgvector**), et tableau de bord **React**.
