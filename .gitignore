@@ -1,0 +1,19 @@
+# Jupyter and Python
+.ipynb_checkpoints/
+__pycache__/
+*.pyc
+.venv/
+
+# Java Spring Boot IntelliJ
+target/
+.idea/
+*.iml
+*.log
+
+# React and Node
+node_modules/
+dist/
+
+# Secrets
+.env
+application-local.yml
