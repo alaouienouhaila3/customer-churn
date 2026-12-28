@@ -1,5 +1,6 @@
 server:
   port: 8761 # Standard port for Netflix Eureka Server
+  enable-self-preservation: false
 
 spring:
   application:
