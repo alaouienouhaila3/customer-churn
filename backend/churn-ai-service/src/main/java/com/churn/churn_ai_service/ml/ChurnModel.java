@@ -1,4 +1,4 @@
-package com.churn.churn_ai_service;
+package com.churn.churn_ai_service.ml;
 
 import ai.onnxruntime.*;
 import java.io.InputStream;
@@ -8,6 +8,7 @@ import org.springframework.stereotype.Service;
 import tools.jackson.databind.JsonNode;
 import tools.jackson.databind.ObjectMapper;
 
+/** Composant ML : encode le client et calcule la probabilite de churn. */
 @Service
 public class ChurnModel {
 
@@ -33,47 +34,19 @@ public class ChurnModel {
         }
     }
 
-    public Map<String, Object> predict(Map<String, Object> customer) throws OrtException {
-        float[] x = encode(customer);
-        float score = probability(x);
-
-        // Perturbation groupee : on remplace un facteur par sa moyenne et on mesure l'effet
-        Map<String, List<Integer>> groups = new LinkedHashMap<>();
-        for (int i = 0; i < names.size(); i++) {
-            String name = names.get(i);
-            int cut = name.indexOf('_');
-            boolean oneHot = name.startsWith("InternetService_")
-                    || name.startsWith("Contract_") || name.startsWith("PaymentMethod_");
-            String group = oneHot ? name.substring(0, cut) : name;
-            groups.computeIfAbsent(group, k -> new ArrayList<>()).add(i);
-        }
-
-        List<Map<String, Object>> factors = new ArrayList<>();
-        for (var group : groups.entrySet()) {
-            float[] copy = x.clone();
-            String label = group.getKey();
-            for (int i : group.getValue()) {
-                copy[i] = means[i];
-                if (group.getValue().size() == 1 || x[i] == 1f) {
-                    label = labels.get(names.get(i));
-                }
-            }
-            double impact = score - probability(copy);
-            factors.add(Map.of(
-                    "facteur", label,
-                    "impact", Math.round(impact * 1000) / 10.0));
-        }
-        factors.sort(Comparator.comparingDouble(
-                (Map<String, Object> f) -> Math.abs((Double) f.get("impact"))).reversed());
-
-        Map<String, Object> result = new LinkedHashMap<>();
-        result.put("customerId", customer.get("customerId"));
-        result.put("riskScore", Math.round(score * 1000) / 10.0);
-        result.put("facteurs", factors.subList(0, 5));
-        return result;
+    public List<String> names() {
+        return names;
     }
 
-    private float[] encode(Map<String, Object> c) {
+    public float mean(int i) {
+        return means[i];
+    }
+
+    public String label(int i) {
+        return labels.get(names.get(i));
+    }
+
+    public float[] encode(Map<String, Object> c) {
         Map<String, Float> f = new HashMap<>();
         f.put("tenure", number(c.get("tenure")));
         f.put("MonthlyCharges", number(c.get("monthlyCharges")));
@@ -102,7 +75,7 @@ public class ChurnModel {
         return x;
     }
 
-    private float probability(float[] x) throws OrtException {
+    public float probability(float[] x) throws OrtException {
         String input = session.getInputNames().iterator().next();
         try (OnnxTensor tensor = OnnxTensor.createTensor(env, new float[][] {x});
              OrtSession.Result result = session.run(Map.of(input, tensor))) {
